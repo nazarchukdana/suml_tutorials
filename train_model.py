@@ -1,5 +1,6 @@
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
 
 # ============================================================
 # Step 1 — Load and explore the dataset
@@ -31,3 +32,14 @@ X_train, X_test, y_train, y_test = train_test_split(
 print("\n=== Step 2: Train/test split ===")
 print("Training samples: ", X_train.shape[0])
 print("Test samples: ", X_test.shape[0])
+
+# ============================================================
+# Step 3 — classifier training (Logistic Regression)
+# ============================================================
+model = LogisticRegression(max_iter=200)
+model.fit(X_train, y_train)
+
+print("\n=== Step 3: Model training ===")
+print("Classifier: ", type(model).__name__)
+print("Learned coefficients shape:", model.coef_.shape)
+print("Learned intercepts shape:  ", model.intercept_.shape)
