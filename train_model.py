@@ -1,10 +1,9 @@
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, confusion_matrix
 
-# ============================================================
 # Step 1 — Load and explore the dataset
-# ============================================================
 iris = load_iris()
 
 X = iris.data
@@ -19,9 +18,7 @@ print("Class names: ", iris.target_names.tolist())
 print("\nFirst row of X: ", X[0])
 print("First value of y: ", y[0], "->", iris.target_names[y[0]])
 
-# ============================================================
 # Step 2 - training and test sets (80/20)
-# ============================================================
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
@@ -33,9 +30,7 @@ print("\n=== Step 2: Train/test split ===")
 print("Training samples: ", X_train.shape[0])
 print("Test samples: ", X_test.shape[0])
 
-# ============================================================
 # Step 3 — classifier training (Logistic Regression)
-# ============================================================
 model = LogisticRegression(max_iter=200)
 model.fit(X_train, y_train)
 
@@ -43,3 +38,26 @@ print("\n=== Step 3: Model training ===")
 print("Classifier: ", type(model).__name__)
 print("Learned coefficients shape:", model.coef_.shape)
 print("Learned intercepts shape:  ", model.intercept_.shape)
+
+# Step 4 — Make predictions
+y_pred = model.predict(X_test)
+
+print("\n=== Step 4: Predictions ===")
+print("First 10 test samples (actual vs predicted):")
+for actual, predicted in zip(y_test[:10], y_pred[:10]):
+    print(f"  Actual: {iris.target_names[actual]:<12} Predicted: {iris.target_names[predicted]}")
+
+# Step 5 — Evaluate the model (accuracy + confusion matrix)
+accuracy = accuracy_score(y_test, y_pred)
+cm = confusion_matrix(y_test, y_pred)
+
+correct = (y_test == y_pred).sum()
+incorrect = len(y_test) - correct
+
+print("\n=== Step 5: Evaluation ===")
+print("Test Accuracy: ", accuracy)
+print("\nConfusion Matrix (rows = actual, columns = predicted):")
+print("Classes: ", iris.target_names.tolist())
+print(cm)
+print("\nCorrectly classified:   ", correct)
+print("Incorrectly classified: ", incorrect)
