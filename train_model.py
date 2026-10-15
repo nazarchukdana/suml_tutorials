@@ -1,7 +1,11 @@
+import os
+import joblib
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix
+
+MODEL_PATH = "model.joblib"
 
 # Step 1 — Load and explore the dataset
 iris = load_iris()
@@ -61,3 +65,23 @@ print("Classes: ", iris.target_names.tolist())
 print(cm)
 print("\nCorrectly classified:   ", correct)
 print("Incorrectly classified: ", incorrect)
+
+# Step 6 — Save the trained model
+joblib.dump(model, MODEL_PATH)
+
+print("\n=== Step 6: Save the model ===")
+if os.path.exists(MODEL_PATH):
+    print(f"Model saved to '{MODEL_PATH}'")
+else:
+    print(f"Error: '{MODEL_PATH}' was not created")
+
+# Step 7 — Load and reuse the model
+loaded_model = joblib.load(MODEL_PATH)
+loaded_pred = loaded_model.predict(X_test)
+loaded_accuracy = accuracy_score(y_test, loaded_pred)
+
+print("\n=== Step 7: Load and reuse the model ===")
+print("Original model accuracy: ", accuracy)
+print("Loaded model accuracy:   ", loaded_accuracy)
+print("Same accuracy:           ", accuracy == loaded_accuracy)
+print("Identical predictions:   ", (y_pred == loaded_pred).all())
