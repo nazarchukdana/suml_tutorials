@@ -30,4 +30,10 @@ petal_width = st.number_input(
     value=0.2, step=0.1, format="%.1f"
 )
 
-# Predict button and result go below (Person 4)
+# Predict button: Streamlit reruns the script on each click, so the
+# current input values are used every time
+if st.button("Predict"):
+    # Same order as the training data
+    features = [sepal_length, sepal_width, petal_length, petal_width]
+    species = predict(features)
+    st.success(f"Predicted species: **{species}**")
