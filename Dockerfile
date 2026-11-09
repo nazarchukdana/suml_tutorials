@@ -1,5 +1,5 @@
 # Python base image (same version as Person 1's environment)
-FROM python:3.12-slim
+FROM python:3.11-slim
 
 # Working folder inside the image
 WORKDIR /app
