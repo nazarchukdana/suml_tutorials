@@ -11,3 +11,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the app code and the trained model
 COPY app/ ./app/
 COPY model.joblib .
+
+# Streamlit port
+EXPOSE 8501
+
+# Start the app when the container runs
+CMD ["streamlit", "run", "app/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
