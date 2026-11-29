@@ -1,5 +1,5 @@
-# Python base image (same version as Person 1's environment)
-FROM python:3.12-slim
+# Python base image (same version as the CI workflow)
+FROM python:3.11-slim
 
 # Working folder inside the image
 WORKDIR /app

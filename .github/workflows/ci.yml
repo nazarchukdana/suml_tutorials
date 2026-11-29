@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      # 4. Run the tests
+      # 4. Run the tests. If this fails, the job stops here
+      #    and the Docker build below does not run.
       - name: Run tests
         run: python -m pytest
+
+      # 5. Build the Docker image from the repository's Dockerfile.
+      #    Runs only after the tests pass.
+      - name: Build Docker image
+        run: docker build -t iris-streamlit:latest .
