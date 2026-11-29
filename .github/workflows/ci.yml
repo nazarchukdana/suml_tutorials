@@ -8,6 +8,11 @@ jobs:
     # Each run gets a fresh, empty Ubuntu machine
     runs-on: ubuntu-latest
 
+    # GITHUB_TOKEN is created for each run; packages: write lets it publish to GHCR
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       # 1. Get the repository code onto the runner
       - name: Check out code
@@ -28,7 +33,22 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
-      # 5. Build the Docker image from the repository's Dockerfile.
-      #    Runs only after the tests pass.
+      # 5. Log in to GitHub Container Registry. No password in this file:
+      #    the token is created by GitHub for this run.
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 6. Build the image from the Dockerfile. Runs only after the tests pass.
       - name: Build Docker image
-        run: docker build -t iris-streamlit:latest .
+        run: |
+          docker build \
+            -t ghcr.io/nazarchukdana/iris-streamlit:latest \
+            -t ghcr.io/nazarchukdana/iris-streamlit:${{ github.sha }} .
+
+      # 7. Push both tags to GHCR
+      - name: Push Docker image
+        run: docker push --all-tags ghcr.io/nazarchukdana/iris-streamlit
