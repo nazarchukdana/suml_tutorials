@@ -33,7 +33,14 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
-      # 5. Log in to GitHub Container Registry. No password in this file:
+      # 5. Build the image from the Dockerfile. Runs only after the tests pass.
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t ghcr.io/nazarchukdana/iris-streamlit:latest \
+            -t ghcr.io/nazarchukdana/iris-streamlit:${{ github.sha }} .
+
+      # 6. Log in to GitHub Container Registry. No password in this file:
       #    the token is created by GitHub for this run.
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -41,13 +48,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      # 6. Build the image from the Dockerfile. Runs only after the tests pass.
-      - name: Build Docker image
-        run: |
-          docker build \
-            -t ghcr.io/nazarchukdana/iris-streamlit:latest \
-            -t ghcr.io/nazarchukdana/iris-streamlit:${{ github.sha }} .
 
       # 7. Push both tags to GHCR
       - name: Push Docker image
