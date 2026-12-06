@@ -3,7 +3,7 @@ import streamlit as st
 from predict import predict
 
 # Page title and explanation
-st.title("Iris Predictor")
+st.title("Iris Species Predictor")
 
 st.write(
     "This app predicts the species of an iris flower "
