@@ -7,3 +7,6 @@ __pycache__/
 .vscode/
 iris.data
 train_model.py
+mlflow.db
+mlruns/
+mlartifacts/
