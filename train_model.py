@@ -5,6 +5,13 @@ import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
@@ -79,4 +86,60 @@ models = {
 
 print("Models:", ", ".join(models))
 
-# Training loop with MLflow runs goes below (Person 2)
+# Real hyperparameters to log for each model (they differ between models)
+PARAM_NAMES = {
+    "Random Forest": ["n_estimators", "max_depth", "random_state"],
+    "Logistic Regression": ["C", "max_iter", "random_state"],
+    "SVM": ["C", "kernel", "random_state"],
+    "KNN": ["n_neighbors", "weights"],
+}
+
+results = []
+
+print("\n=== Training ===")
+for name, model in models.items():
+    with mlflow.start_run(run_name=name) as run:
+        # Fit only on the train set, evaluate on the validation set
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_val)
+
+        # For SVM take params from the SVC inside the calibration wrapper
+        clf = model.named_steps["clf"] if isinstance(model, Pipeline) else model
+        if isinstance(clf, CalibratedClassifierCV):
+            clf = clf.estimator
+        all_params = clf.get_params()
+        mlflow.log_params({p: all_params[p] for p in PARAM_NAMES[name]})
+
+        metrics = {
+            "accuracy": accuracy_score(y_val, y_pred),
+            "f1_macro": f1_score(y_val, y_pred, average="macro"),
+            "precision_macro": precision_score(y_val, y_pred, average="macro"),
+            "recall_macro": recall_score(y_val, y_pred, average="macro"),
+        }
+        try:
+            metrics["roc_auc_ovr"] = roc_auc_score(
+                y_val,
+                model.predict_proba(X_val),
+                multi_class="ovr",
+                average="macro",
+            )
+        except (AttributeError, ValueError):
+            # Do not log 0: mark the metric as not calculated instead
+            mlflow.set_tag("roc_auc", "not_calculated")
+        mlflow.log_metrics(metrics)
+
+        mlflow.set_tags({
+            "version": PROJECT_VERSION,
+            "model_name": name,
+            "eval_split": "validation",
+        })
+
+        # Keep everything needed to choose the winner later
+        results.append({
+            "name": name,
+            "model": model,
+            "metrics": metrics,
+            "run_id": run.info.run_id,
+        })
+
+        print(f"{name}: " + ", ".join(f"{k}={v:.3f}" for k, v in metrics.items()))
