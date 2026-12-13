@@ -1,3 +1,6 @@
+import json
+import os
+
 import streamlit as st
 
 from predict import predict
@@ -37,3 +40,18 @@ if st.button("Predict"):
     features = [sepal_length, sepal_width, petal_length, petal_width]
     species = predict(features)
     st.success(f"Predicted species: **{species}**")
+
+# Model info from train_model.py, shown at the bottom of the page
+META_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model_meta.json")
+with open(META_PATH) as f:
+    meta = json.load(f)
+
+st.divider()
+st.caption(
+    f"Version: {meta['version']} · "
+    f"{meta.get('registered_model', 'IrisModel')} v{meta.get('registered_version', '?')}  \n"
+    f"Best model: {meta['best_model']}  \n"
+    f"MLflow run ID: `{meta['mlflow_run_id']}`  \n"
+    f"Accuracy: {meta['metrics']['accuracy']:.3f}  \n"
+    "MLflow UI: [http://localhost:5000](http://localhost:5000)"
+)

@@ -8,9 +8,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the app code and the trained model
+# Copy the app code (the trained model and its metadata live in app/)
 COPY app/ ./app/
-COPY model.joblib .
 
 # Streamlit port
 EXPOSE 8501

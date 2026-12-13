@@ -194,6 +194,10 @@ best = max(results, key=lambda r: r["metrics"]["f1_macro"])
 print("\n=== Best model ===")
 print(f"{best['name']}: f1_macro={best['metrics']['f1_macro']:.3f}")
 
+# Register only the winner; each run adds a new version (1, 2, 3, ...)
+registered = mlflow.register_model(best["model_uri"], REGISTERED_MODEL_NAME)
+print(f"Registered {REGISTERED_MODEL_NAME} version {registered.version}")
+
 # Save the winner for the app
 joblib.dump(best["model"], MODEL_PATH)
 
@@ -204,6 +208,8 @@ meta = {
         "f1_macro": float(best["metrics"]["f1_macro"]),
     },
     "mlflow_run_id": best["run_id"],
+    "registered_model": REGISTERED_MODEL_NAME,
+    "registered_version": int(registered.version),
     "version": PROJECT_VERSION,
 }
 with open(META_PATH, "w") as f:
