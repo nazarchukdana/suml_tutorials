@@ -48,8 +48,9 @@ with open(META_PATH) as f:
 
 st.divider()
 st.caption(
-    f"Version: {meta['version']} · "
-    f"{meta.get('registered_model', 'IrisModel')} v{meta.get('registered_version', '?')}  \n"
+    f"Version: {meta['version']}  \n"
+    f"Registry version: {meta.get('registered_model', 'IrisModel')} "
+    f"v{meta.get('registered_version', '?')}  \n"
     f"Best model: {meta['best_model']}  \n"
     f"MLflow run ID: `{meta['mlflow_run_id']}`  \n"
     f"Accuracy: {meta['metrics']['accuracy']:.3f}  \n"
