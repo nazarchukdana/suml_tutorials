@@ -1,0 +1,9 @@
+{
+  "best_model": "KNN",
+  "metrics": {
+    "accuracy": 0.9666666666666667,
+    "f1_macro": 0.9665831244778613
+  },
+  "mlflow_run_id": "99665fe6ff4b4be995f10728cea8bdc1",
+  "version": "v1.0.0"
+}

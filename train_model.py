@@ -1,12 +1,22 @@
+import json
 import os
+import tempfile
 
+import joblib
+import matplotlib
+
+matplotlib.use("Agg")  # save pictures to files, never open a window
+import matplotlib.pyplot as plt
 import mlflow
+import mlflow.sklearn
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
+    ConfusionMatrixDisplay,
     accuracy_score,
+    classification_report,
     f1_score,
     precision_score,
     recall_score,
@@ -134,12 +144,76 @@ for name, model in models.items():
             "eval_split": "validation",
         })
 
+        # Artifacts: each model gets its own temporary folder
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            # 1. Confusion matrix picture
+            disp = ConfusionMatrixDisplay.from_predictions(
+                y_val, y_pred, display_labels=CLASS_NAMES
+            )
+            disp.ax_.set_title(f"{name}: confusion matrix (validation)")
+            plt.savefig(
+                os.path.join(tmp_dir, "confusion_matrix.png"), bbox_inches="tight"
+            )
+            plt.close(disp.figure_)
+
+            # 2. Text report with precision / recall / f1 for each class
+            report = classification_report(y_val, y_pred, target_names=CLASS_NAMES)
+            with open(os.path.join(tmp_dir, "classification_report.txt"), "w") as f:
+                f.write(report)
+
+            # 3. The trained model as a plain joblib file
+            joblib.dump(model, os.path.join(tmp_dir, name.replace(" ", "_") + ".joblib"))
+
+            # Upload all three files to this run
+            mlflow.log_artifacts(tmp_dir)
+
+        # 4. MLflow model (can be registered later); remember its URI.
+        #    cloudpickle: we trained this model ourselves, so we trust it
+        #    (the default "skops" format refuses Random Forest trees)
+        model_info = mlflow.sklearn.log_model(
+            model,
+            name="model",
+            input_example=X_train[:1],
+            serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+        )
+
         # Keep everything needed to choose the winner later
         results.append({
             "name": name,
             "model": model,
             "metrics": metrics,
             "run_id": run.info.run_id,
+            "model_uri": model_info.model_uri,
         })
 
         print(f"{name}: " + ", ".join(f"{k}={v:.3f}" for k, v in metrics.items()))
+
+# Choose the winner: the highest F1-macro on the validation set
+best = max(results, key=lambda r: r["metrics"]["f1_macro"])
+
+print("\n=== Best model ===")
+print(f"{best['name']}: f1_macro={best['metrics']['f1_macro']:.3f}")
+
+# Save the winner for the app
+joblib.dump(best["model"], MODEL_PATH)
+
+meta = {
+    "best_model": best["name"],
+    "metrics": {
+        "accuracy": float(best["metrics"]["accuracy"]),
+        "f1_macro": float(best["metrics"]["f1_macro"]),
+    },
+    "mlflow_run_id": best["run_id"],
+    "version": PROJECT_VERSION,
+}
+with open(META_PATH, "w") as f:
+    json.dump(meta, f, indent=2)
+
+print(f"Saved model to {MODEL_PATH}")
+print(f"Saved metadata to {META_PATH}")
+
+# Check: load the saved model and make one prediction
+loaded_model = joblib.load(MODEL_PATH)
+sample = [[5.1, 3.5, 1.4, 0.2]]
+label = int(loaded_model.predict(sample)[0])
+print(f"Check prediction for {sample[0]} -> {CLASS_NAMES[label]}")
