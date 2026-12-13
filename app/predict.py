@@ -2,7 +2,7 @@ import os
 import joblib
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.normpath(os.path.join(APP_DIR, "..", "model.joblib"))
+MODEL_PATH = os.path.join(APP_DIR, "model.joblib")
 
 if not os.path.exists(MODEL_PATH):
     raise FileNotFoundError(
